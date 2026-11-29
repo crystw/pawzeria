@@ -2,28 +2,26 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { drawRestaurant } from '@/lib/game/render-restaurant'
-import { RestaurantEngine, VIEW_H, VIEW_W, type GameAction } from '@/lib/game/restaurant-engine'
+import { RestaurantEngine, VIEW_H, VIEW_W, type MoveInput } from '@/lib/game/restaurant-engine'
 import type { DayResult, Stock } from '@/lib/game/types'
 import { cn } from '@/lib/utils'
 import { DayHud } from './day-hud'
-import { KitchenControls } from './kitchen-controls'
+import { KitchenStatus } from './kitchen-status'
 import { OrderTickets } from './order-tickets'
+import { TouchControls } from './touch-controls'
 
-const HOTKEYS: Record<string, GameAction> = {
-  d: { type: 'dough' },
-  s: { type: 'sauce' },
-  c: { type: 'cheese' },
-  '1': { type: 'topping', topping: 'pepperoni' },
-  '2': { type: 'topping', topping: 'mushroom' },
-  '3': { type: 'topping', topping: 'olive' },
-  '4': { type: 'topping', topping: 'pepper' },
-  b: { type: 'bake' },
-  t: { type: 'takeOut' },
-  q: { type: 'serve', slot: 0 },
-  w: { type: 'serve', slot: 1 },
-  e: { type: 'serve', slot: 2 },
-  x: { type: 'trash' },
+const MOVE_KEYS: Record<string, keyof MoveInput> = {
+  w: 'up',
+  arrowup: 'up',
+  s: 'down',
+  arrowdown: 'down',
+  a: 'left',
+  arrowleft: 'left',
+  d: 'right',
+  arrowright: 'right',
 }
+
+const INTERACT_KEYS = new Set(['e', ' ', 'enter'])
 
 interface RestaurantDayProps {
   day: number
@@ -68,24 +66,50 @@ export function RestaurantDay({ day, rating, stock, onEnd }: RestaurantDayProps)
   }, [engine])
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
-      const action = HOTKEYS[event.key.toLowerCase()]
-      if (!action) return
-      event.preventDefault()
-      engine.enqueue(action)
-      setSnap(engine.snapshot())
+    const isTyping = (target: EventTarget | null) =>
+      target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+
+    const onDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return
+      const key = event.key.toLowerCase()
+      const dir = MOVE_KEYS[key]
+      if (dir) {
+        event.preventDefault()
+        engine.input[dir] = true
+        return
+      }
+      if (INTERACT_KEYS.has(key)) {
+        event.preventDefault()
+        if (event.repeat) return
+        engine.interact()
+        setSnap(engine.snapshot())
+      }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const onUp = (event: KeyboardEvent) => {
+      const dir = MOVE_KEYS[event.key.toLowerCase()]
+      if (dir) engine.input[dir] = false
+    }
+    const clear = () => {
+      engine.input = { up: false, down: false, left: false, right: false }
+    }
+    window.addEventListener('keydown', onDown)
+    window.addEventListener('keyup', onUp)
+    window.addEventListener('blur', clear)
+    return () => {
+      window.removeEventListener('keydown', onDown)
+      window.removeEventListener('keyup', onUp)
+      window.removeEventListener('blur', clear)
+    }
   }, [engine])
 
-  const act = (action: GameAction) => {
-    engine.enqueue(action)
-    setSnap(engine.snapshot())
+  const setDir = (dir: keyof MoveInput, pressed: boolean) => {
+    engine.input[dir] = pressed
   }
 
-  const locked = snap.closing
+  const interact = () => {
+    engine.interact()
+    setSnap(engine.snapshot())
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -98,8 +122,23 @@ export function RestaurantDay({ day, rating, stock, onEnd }: RestaurantDayProps)
           height={VIEW_H}
           className="block h-auto w-full [image-rendering:pixelated]"
           role="img"
-          aria-label="The cat chef's pizza restaurant: kitchen with prep board, toppings shelf and oven, with customers waiting at the counter"
+          aria-label={
+            snap.room === 'front'
+              ? 'The front of the shop: the cat chef behind the counter with customers waiting on the other side'
+              : 'The kitchen: ingredient bins, two ovens, a prep table and a trash can'
+          }
         />
+        <div className="pointer-events-none absolute left-3 top-3 bg-card-foreground/80 px-2 py-1 font-pixel text-[8px] text-accent sm:text-[10px]">
+          {snap.room === 'front' ? 'Front counter' : 'Kitchen'}
+        </div>
+        {snap.prompt && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+            <p className="bg-card-foreground/85 px-3 py-1 text-xl leading-none text-card sm:text-2xl">
+              <kbd className="mr-2 bg-card px-1.5 py-0.5 font-pixel text-[10px] text-card-foreground">E</kbd>
+              {snap.prompt}
+            </p>
+          </div>
+        )}
         {snap.intro > 0 && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <p className="pixel-panel px-6 py-4 text-center font-pixel text-sm text-primary">
@@ -125,9 +164,11 @@ export function RestaurantDay({ day, rating, stock, onEnd }: RestaurantDayProps)
         )}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.35fr]">
-        <OrderTickets tickets={snap.tickets} holdingPizza={snap.hands !== null} disabled={locked} onAction={act} />
-        <KitchenControls snap={snap} disabled={locked} onAction={act} />
+      <TouchControls onDir={setDir} onInteract={interact} />
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+        <OrderTickets tickets={snap.tickets} />
+        <KitchenStatus snap={snap} />
       </div>
     </div>
   )

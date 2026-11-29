@@ -3,19 +3,20 @@ import { PixelButton } from './pixel-button'
 import { PixelSprite, PizzaIcon } from './pixel-sprite'
 
 const STEPS = [
-  'Hungry customers walk up to the counter with random pizza orders.',
-  'Roll the dough, add sauce, cheese and the right toppings, then bake it.',
-  'Pull it out once it is golden - wait too long and it burns! Serve the right customer.',
+  'Customers line up at the front counter. Walk up to one and take their order.',
+  'Head through the door on the right into the kitchen.',
+  'Grab dough from its bin and roll it out on the prep table, then bring over sauce, cheese and the right toppings one at a time.',
+  'Carry the pizza to an oven. Pull it out once it is golden - wait too long and it burns!',
+  'Bring it back to the counter and serve the customer who ordered it.',
   'Wrong orders and customers who give up waiting lower your star rating. Hit zero stars and the shop closes for good.',
   'After closing time, catch falling ingredients to restock the pantry, then clean the dining room.',
 ]
 
 const KEYS = [
-  ['D / S / C', 'Dough, sauce, cheese'],
-  ['1 - 4', 'Pepperoni, mushroom, olive, pepper'],
-  ['B / T', 'Bake, take out'],
-  ['Q / W / E', 'Serve customer 1, 2, 3'],
-  ['X', 'Trash pizza'],
+  ['W A S D', 'Walk (arrow keys work too)'],
+  ['E / Space', 'Use the station you are next to'],
+  ['Doors', 'Walk through to switch rooms'],
+  ['Trash can', 'Toss whatever you are holding'],
 ]
 
 export function TitleScreen({ onStart }: { onStart: () => void }) {
@@ -47,7 +48,7 @@ export function TitleScreen({ onStart }: { onStart: () => void }) {
         </section>
         <section aria-labelledby="keys-heading" className="pixel-panel flex flex-col gap-3 p-5">
           <h2 id="keys-heading" className="font-pixel text-xs text-primary">
-            Shortcuts
+            Controls
           </h2>
           <dl className="flex flex-col gap-2 text-xl leading-tight">
             {KEYS.map(([key, desc]) => (
@@ -57,7 +58,7 @@ export function TitleScreen({ onStart }: { onStart: () => void }) {
               </div>
             ))}
           </dl>
-          <p className="text-lg leading-tight text-muted-foreground">You can also click every action button.</p>
+          <p className="text-lg leading-tight text-muted-foreground">On touch screens, use the on-screen pad.</p>
         </section>
       </div>
     </div>
