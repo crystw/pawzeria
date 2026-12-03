@@ -448,7 +448,7 @@ export class RestaurantEngine {
         if (Math.abs(target - c.x) < 1.5) {
           c.x = target
           c.state = 'ordering'
-          this.setPatience(c, Math.max(10, 18 - this.day))
+          this.setPatience(c, Math.max(20, 28 - this.day))
           if (this.room === 'kitchen') this.say(`Ding! A customer is waiting at spot ${c.slot + 1}.`)
         }
       } else if (c.state === 'ordering' || c.state === 'waiting') {
@@ -552,7 +552,7 @@ export class RestaurantEngine {
     if (!c) return this.say('Nobody is waiting at that spot.')
     if (c.state === 'ordering') {
       c.state = 'waiting'
-      this.setPatience(c, Math.max(28, 52 - this.day * 4))
+      this.setPatience(c, Math.max(50, 80 - this.day * 6))
       this.onSfx?.('hit')
       return this.say(`Order taken: ${orderName(c.order)} pizza!`, 'good')
     }
