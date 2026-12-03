@@ -1,3 +1,7 @@
+'use client'
+
+import { useEffect } from 'react'
+import { playSfx } from '@/lib/game/sfx'
 import { CAT_SPRITE, COIN_SPRITE } from '@/lib/game/sprites'
 import { INGREDIENTS, INGREDIENT_LABEL, type DayResult } from '@/lib/game/types'
 import { cn } from '@/lib/utils'
@@ -13,6 +17,10 @@ export function DaySummary({
   onContinue: () => void
   isFinalDay?: boolean
 }) {
+  useEffect(() => {
+    playSfx('unlock')
+  }, [])
+
   const delta = result.ratingEnd - result.ratingStart
   const low = INGREDIENTS.filter((k) => result.stock[k] <= 3)
   return (

@@ -220,6 +220,9 @@ export class RestaurantEngine {
   focus: Station | null = null
   input: MoveInput = { up: false, down: false, left: false, right: false }
 
+  /** Called when something happens that should make a sound. Set by the UI. */
+  onSfx: ((name: 'hit' | 'coin') => void) | null = null
+
   toast: Toast | null = null
   private toastTimer = 0
   private toastId = 0
@@ -550,6 +553,7 @@ export class RestaurantEngine {
     if (c.state === 'ordering') {
       c.state = 'waiting'
       this.setPatience(c, Math.max(28, 52 - this.day * 4))
+      this.onSfx?.('hit')
       return this.say(`Order taken: ${orderName(c.order)} pizza!`, 'good')
     }
     if (this.held?.kind !== 'pizza') return this.say(`They want a ${orderName(c.order)} pizza. Head to the kitchen!`)
@@ -564,6 +568,7 @@ export class RestaurantEngine {
       this.served += 1
       this.rating = Math.min(MAX_RATING, clampRating(this.rating + SERVE_BONUS))
       this.leave(c, 'happy')
+      this.onSfx?.('coin')
       this.say(`Purrfect! +${pay + tip} coins`, 'good')
     } else {
       this.wrong += 1
@@ -577,6 +582,7 @@ export class RestaurantEngine {
     if (!this.held) {
       if (!this.use(ingredient)) return
       this.held = { kind: 'ingredient', ingredient }
+      this.onSfx?.('hit')
       return
     }
     if (this.held.kind === 'ingredient' && this.held.ingredient === ingredient) {
@@ -593,6 +599,7 @@ export class RestaurantEngine {
       if (!this.prep) return this.say('Grab some dough from the bins first.')
       this.held = { kind: 'pizza', pizza: this.prep }
       this.prep = null
+      this.onSfx?.('hit')
       return
     }
     if (held.kind === 'pizza') {
@@ -635,6 +642,7 @@ export class RestaurantEngine {
     if (!inside) return this.say('The oven is empty.')
     this.held = { kind: 'pizza', pizza: inside }
     this.ovens[index] = null
+    this.onSfx?.('hit')
     const state = getBakeState(inside.bake)
     if (state === 'burnt') this.say('Yikes, that one is burnt. Toss it!', 'bad')
     else if (state === 'raw') this.say('Careful, that pizza is still raw!')

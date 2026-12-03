@@ -10,6 +10,7 @@ import {
   type DayResult,
   type Stock,
 } from '@/lib/game/types'
+import { preloadSfx, setSfxMuted } from '@/lib/game/sfx'
 import { CleaningMinigame } from './cleaning-minigame'
 import { DaySummary, GameComplete, GameOver } from './day-summary'
 import { PixelButton } from './pixel-button'
@@ -40,6 +41,15 @@ export function GameRoot() {
   const [game, setGame] = useState<GameState>(newGame)
   const [muted, setMuted] = useState(false)
   const audioRef = useRef<HTMLAudioElement>(null)
+
+  useEffect(() => {
+    preloadSfx()
+  }, [])
+
+  // The sound toggle mutes the sound effects as well as the music.
+  useEffect(() => {
+    setSfxMuted(muted)
+  }, [muted])
 
   // Browsers block audio until the player interacts, so try to start the music on the
   // first click or key press and stop listening once it is actually playing.
@@ -143,10 +153,10 @@ export function GameRoot() {
           e.currentTarget.blur()
         }}
         aria-pressed={muted}
-        aria-label={muted ? 'Turn music on' : 'Turn music off'}
+        aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
         className="fixed right-3 bottom-3 z-50"
       >
-        Music: {muted ? 'Off' : 'On'}
+        Sound: {muted ? 'Off' : 'On'}
       </PixelButton>
     </main>
   )

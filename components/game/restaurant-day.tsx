@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { drawRestaurant } from '@/lib/game/render-restaurant'
 import { RestaurantEngine, VIEW_H, VIEW_W, type MoveInput } from '@/lib/game/restaurant-engine'
+import { playSfx } from '@/lib/game/sfx'
 import type { DayResult, Stock } from '@/lib/game/types'
 import { cn } from '@/lib/utils'
 import { DayHud } from './day-hud'
@@ -31,7 +32,11 @@ interface RestaurantDayProps {
 }
 
 export function RestaurantDay({ day, rating, stock, onEnd }: RestaurantDayProps) {
-  const [engine] = useState(() => new RestaurantEngine(day, rating, stock))
+  const [engine] = useState(() => {
+    const e = new RestaurantEngine(day, rating, stock)
+    e.onSfx = playSfx
+    return e
+  })
   const [snap, setSnap] = useState(() => engine.snapshot())
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const endedRef = useRef(false)
