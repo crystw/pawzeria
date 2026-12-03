@@ -32,8 +32,8 @@ export const MAX_RATING = 5
 export const START_RATING = 3
 export const DAY_LENGTH = 80
 export const MAX_DAYS = 3
-export const BAKE_TIME = 4
-export const BURN_TIME = 9
+export const BAKE_TIME = 7
+export const BURN_TIME = 18
 
 export function emptyStock(): Stock {
   return { dough: 0, sauce: 0, cheese: 0, pepperoni: 0, mushroom: 0, olive: 0, pepper: 0 }
