@@ -10,6 +10,7 @@ const STEPS = [
   'Bring it back to the counter and serve the customer who ordered it.',
   'Wrong orders and customers who give up waiting lower your star rating. Hit zero stars and the shop closes for good.',
   'After closing time, catch falling ingredients to restock the pantry, then clean the dining room.',
+  'Keep the shop open for 3 days to win.',
 ]
 
 const KEYS = [

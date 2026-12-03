@@ -4,7 +4,15 @@ import { cn } from '@/lib/utils'
 import { PixelButton } from './pixel-button'
 import { IngredientIcon, PixelSprite, StarRating } from './pixel-sprite'
 
-export function DaySummary({ result, onContinue }: { result: DayResult; onContinue: () => void }) {
+export function DaySummary({
+  result,
+  onContinue,
+  isFinalDay = false,
+}: {
+  result: DayResult
+  onContinue: () => void
+  isFinalDay?: boolean
+}) {
   const delta = result.ratingEnd - result.ratingStart
   const low = INGREDIENTS.filter((k) => result.stock[k] <= 3)
   return (
@@ -53,13 +61,55 @@ export function DaySummary({ result, onContinue }: { result: DayResult; onContin
             </li>
           ))}
         </ul>
-        {low.length > 0 && (
+        {!isFinalDay && low.length > 0 && (
           <p className="text-xl leading-tight text-primary">Running low! Make tonight&apos;s restock run count.</p>
         )}
       </section>
 
       <PixelButton variant="primary" onClick={onContinue} className="self-center px-6 py-4 text-xs" autoFocus>
-        Start restock run
+        {isFinalDay ? 'See how you did' : 'Start restock run'}
+      </PixelButton>
+    </div>
+  )
+}
+
+interface GameCompleteProps {
+  days: number
+  rating: number
+  served: number
+  coins: number
+  onRestart: () => void
+}
+
+export function GameComplete({ days, rating, served, coins, onRestart }: GameCompleteProps) {
+  return (
+    <div className="mx-auto flex max-w-xl flex-col items-center gap-6 py-10 text-center">
+      <PixelSprite sprite={CAT_SPRITE} scale={7} label="A happy cat chef" />
+      <h1 className="font-pixel text-2xl leading-tight text-accent">You did it!</h1>
+      <section className="pixel-panel flex w-full flex-col gap-4 p-6">
+        <p className="text-2xl leading-tight">
+          You kept the Pawzzeria open for {days} days. The customers are purring!
+        </p>
+        <div className="flex justify-center">
+          <StarRating value={rating} scale={4} />
+        </div>
+        <dl className="grid grid-cols-3 gap-4 text-2xl">
+          <div>
+            <dt className="text-lg text-muted-foreground">Days</dt>
+            <dd>{days}</dd>
+          </div>
+          <div>
+            <dt className="text-lg text-muted-foreground">Pizzas served</dt>
+            <dd>{served}</dd>
+          </div>
+          <div>
+            <dt className="text-lg text-muted-foreground">Coins</dt>
+            <dd>{coins}</dd>
+          </div>
+        </dl>
+      </section>
+      <PixelButton variant="primary" onClick={onRestart} className="px-6 py-4 text-xs" autoFocus>
+        Play again
       </PixelButton>
     </div>
   )
