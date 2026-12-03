@@ -28,7 +28,16 @@ export function TitleScreen({ onStart }: { onStart: () => void }) {
           <PixelSprite sprite={CAT_SPRITE} scale={7} label="The cat chef" />
           <PizzaIcon look={{ sauce: true, cheese: true, toppings: ['pepperoni', 'olive'], state: 'cooked' }} scale={6} />
         </div>
-        <h1 className="font-pixel text-3xl leading-tight text-accent text-balance sm:text-5xl">PAWZZERIA</h1>
+        <h1>
+          {/* Native art is 160x48. Whole-number scales (2x, 3x, 4x) keep the pixels crisp. */}
+          <img
+            src="/title-logo.png"
+            alt="Pawzzeria"
+            width={160}
+            height={48}
+            className="block h-auto w-[320px] max-w-full [image-rendering:pixelated] sm:w-[480px] md:w-[640px]"
+          />
+        </h1>
         <p className="text-2xl text-foreground/80">A cat-run pizza shop. DGI 301 Game Prototype.</p>
       </div>
 
