@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
+  MAX_DAYS,
   START_RATING,
   STARTING_STOCK,
   addStock,
@@ -10,12 +11,16 @@ import {
   type Stock,
 } from '@/lib/game/types'
 import { CleaningMinigame } from './cleaning-minigame'
-import { DaySummary, GameOver } from './day-summary'
+import { DaySummary, GameComplete, GameOver } from './day-summary'
+import { PixelButton } from './pixel-button'
 import { RestaurantDay } from './restaurant-day'
 import { RestockMinigame } from './restock-minigame'
 import { TitleScreen } from './title-screen'
 
-type Phase = 'title' | 'day' | 'summary' | 'restock' | 'clean' | 'gameover'
+type Phase = 'title' | 'day' | 'summary' | 'restock' | 'clean' | 'gameover' | 'complete'
+
+const MUSIC_SRC = '/audio/restaurant-jazz.mp3'
+const MUSIC_VOLUME = 0.35
 
 interface GameState {
   day: number
@@ -33,6 +38,34 @@ function newGame(): GameState {
 export function GameRoot() {
   const [phase, setPhase] = useState<Phase>('title')
   const [game, setGame] = useState<GameState>(newGame)
+  const [muted, setMuted] = useState(false)
+  const audioRef = useRef<HTMLAudioElement>(null)
+
+  // Browsers block audio until the player interacts, so try to start the music on the
+  // first click or key press and stop listening once it is actually playing.
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+    audio.volume = MUSIC_VOLUME
+    const tryPlay = () => {
+      audio
+        .play()
+        .then(() => {
+          window.removeEventListener('click', tryPlay)
+          window.removeEventListener('keydown', tryPlay)
+          window.removeEventListener('touchend', tryPlay)
+        })
+        .catch(() => {})
+    }
+    window.addEventListener('click', tryPlay)
+    window.addEventListener('keydown', tryPlay)
+    window.addEventListener('touchend', tryPlay)
+    return () => {
+      window.removeEventListener('click', tryPlay)
+      window.removeEventListener('keydown', tryPlay)
+      window.removeEventListener('touchend', tryPlay)
+    }
+  }, [])
 
   const handleDayEnd = (result: DayResult) => {
     setGame((g) => ({
@@ -44,6 +77,10 @@ export function GameRoot() {
       lastDay: result,
     }))
     setPhase(result.gameOver ? 'gameover' : 'summary')
+  }
+
+  const handleSummaryContinue = () => {
+    setPhase(game.day >= MAX_DAYS ? 'complete' : 'restock')
   }
 
   const handleRestock = (gained: Stock) => {
@@ -75,14 +112,42 @@ export function GameRoot() {
           <RestaurantDay key={game.day} day={game.day} rating={game.rating} stock={game.stock} onEnd={handleDayEnd} />
         )}
         {phase === 'summary' && game.lastDay && (
-          <DaySummary result={game.lastDay} onContinue={() => setPhase('restock')} />
+          <DaySummary
+            result={game.lastDay}
+            onContinue={handleSummaryContinue}
+            isFinalDay={game.day >= MAX_DAYS}
+          />
         )}
         {phase === 'restock' && <RestockMinigame day={game.day} stock={game.stock} onDone={handleRestock} />}
         {phase === 'clean' && <CleaningMinigame day={game.day} onDone={handleClean} />}
         {phase === 'gameover' && (
           <GameOver dayReached={game.day} served={game.served} coins={game.coins} onRestart={restart} />
         )}
+        {phase === 'complete' && (
+          <GameComplete
+            days={MAX_DAYS}
+            rating={game.rating}
+            served={game.served}
+            coins={game.coins}
+            onRestart={restart}
+          />
+        )}
       </div>
+
+      <audio ref={audioRef} src={MUSIC_SRC} loop preload="auto" muted={muted} />
+      <PixelButton
+        variant="dark"
+        onClick={(e) => {
+          setMuted((m) => !m)
+          // Drop focus so Space/Enter during play do not toggle the music by accident.
+          e.currentTarget.blur()
+        }}
+        aria-pressed={muted}
+        aria-label={muted ? 'Turn music on' : 'Turn music off'}
+        className="fixed right-3 bottom-3 z-50"
+      >
+        Music: {muted ? 'Off' : 'On'}
+      </PixelButton>
     </main>
   )
 }

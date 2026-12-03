@@ -31,6 +31,7 @@ export const STARTING_STOCK: Stock = {
 export const MAX_RATING = 5
 export const START_RATING = 3
 export const DAY_LENGTH = 80
+export const MAX_DAYS = 3
 export const BAKE_TIME = 4
 export const BURN_TIME = 9
 
